@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Netflix Content Analytics</title>
+
+  <!-- ── Google Fonts ── -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- ── Dashboard styles ── -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- ── Chart.js (CDN) ── -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+</head>
+<body>
+
+  <!-- LOADING SCREEN-->
+  <div id="loader">
+    <div class="loader-logo">NETFLIX</div>
+    <div class="loader-sub">Content Analytics</div>
+    <div class="loader-track">
+      <div class="loader-bar" id="lbar"></div>
+    </div>
+    <div id="loader-msg">Initialising…</div>
+  </div>
+
+  <!-- PAGE SHELL-->
+  <div class="shell">
+
+    <!--SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+      <!-- Brand -->
+      <div class="sb-brand">
+        <div class="sb-wordmark">NETFLIX</div>
+        <div class="sb-tagline">Data Analytics Dashboard</div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="sb-nav">
+        <div class="sb-nav-label">Navigate</div>
+        <a class="nav-link on" href="#s-overview"  onclick="navClick(this)">
+          <span class="nav-icon">▣</span>Overview
+        </a>
+        <a class="nav-link" href="#s-mix"          onclick="navClick(this)">
+          <span class="nav-icon">◑</span>Content Mix
+        </a>
+        <a class="nav-link" href="#s-genres"       onclick="navClick(this)">
+          <span class="nav-icon">⊞</span>Genres
+        </a>
+        <a class="nav-link" href="#s-countries"    onclick="navClick(this)">
+          <span class="nav-icon">◎</span>Countries
+        </a>
+        <a class="nav-link" href="#s-trends"       onclick="navClick(this)">
+          <span class="nav-icon">◈</span>Trends
+        </a>
+        <a class="nav-link" href="#s-heatmap"      onclick="navClick(this)">
+          <span class="nav-icon">⊟</span>Monthly Heatmap
+        </a>
+        <a class="nav-link" href="#s-ratings"      onclick="navClick(this)">
+          <span class="nav-icon">★</span>Ratings
+        </a>
+        <a class="nav-link" href="#s-duration"     onclick="navClick(this)">
+          <span class="nav-icon">⏱</span>Duration
+        </a>
+        <a class="nav-link" href="#s-directors"    onclick="navClick(this)">
+          <span class="nav-icon">✦</span>Directors &amp; Cast
+        </a>
+        <a class="nav-link" href="#s-table"        onclick="navClick(this)">
+          <span class="nav-icon">≡</span>Data Table
+        </a>
+      </nav>
+
+      <!-- Sidebar Filters -->
+      <div class="sb-filters">
+        <div class="sf-head">Filters</div>
+
+        <div class="sf-group">
+          <div class="sf-label">Category</div>
+          <select class="sf-select" id="f-cat">
+            <option value="">All</option>
+            <option>Movie</option>
+            <option>TV Show</option>
+          </select>
+        </div>
+
+        <div class="sf-group">
+          <div class="sf-label">Country</div>
+          <select class="sf-select" id="f-country">
+            <option value="">All Countries</option>
+          </select>
+        </div>
+
+        <div class="sf-group">
+          <div class="sf-label">Rating</div>
+          <select class="sf-select" id="f-rating">
+            <option value="">All Ratings</option>
+          </select>
+        </div>
+
+        <div class="sf-group">
+          <div class="sf-label">Genre</div>
+          <select class="sf-select" id="f-genre">
+            <option value="">All Genres</option>
+          </select>
+        </div>
+
+        <div class="sf-group">
+          <div class="sf-label">Year Range</div>
+          <div class="sf-yr">
+            <input class="sf-input" id="f-yr-from" type="number"
+              placeholder="2008" min="2008" max="2021">
+            <span>–</span>
+            <input class="sf-input" id="f-yr-to" type="number"
+              placeholder="2021" min="2008" max="2021">
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="applyFiltersGlobal()">Apply Filters</button>
+        <button class="btn-ghost"   onclick="resetFiltersGlobal()">Reset All</button>
+      </div>
+
+      <!-- Sidebar Live Stats -->
+      <div class="sb-stats">
+        <div class="sbs-row"><span>Showing</span><span id="sb-total">—</span></div>
+        <div class="sbs-row"><span>Movies</span><span  id="sb-mv">—</span></div>
+        <div class="sbs-row"><span>TV Shows</span><span id="sb-tv">—</span></div>
+        <div class="sbs-row"><span>Countries</span><span id="sb-co">—</span></div>
+      </div>
+
+    </aside><!-- /sidebar -->
+
+    <!-- ── MAIN COLUMN ───────────────────────── -->
+    <div class="main">
+
+      <!-- Topbar -->
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="menu-btn" onclick="toggleSb()">☰</button>
+          <div class="tb-section" id="tb-sec">OVERVIEW</div>
+        </div>
+        <div class="tb-meta">
+          <span id="tb-date" style="color:var(--t-3);font-size:11px"></span>
+          <div class="tb-pill">
+            <div class="pulse"></div>
+            <span id="tb-count">loading…</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content area -->
+      <div class="content">
+
+        <!-- Active filter chips -->
+        <div class="chips" id="chips"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 1 · OVERVIEW
+        ══════════════════════════════════ -->
+        <div class="section" id="s-overview">
+          <div class="sec-head">
+            <div class="sec-title">
+              OVERVIEW
+              <span class="sec-badge">7,777 Titles</span>
+            </div>
+            <div class="sec-desc">Key metrics from the Netflix catalog (2008–2021)</div>
+          </div>
+          <div class="kpi-grid"      id="kpi-grid"></div>
+          <div class="insights"      id="insights-overview"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 2 · CONTENT MIX
+        ══════════════════════════════════ -->
+        <div class="section" id="s-mix">
+          <div class="sec-head">
+            <div class="sec-title">
+              CONTENT MIX
+              <span class="sec-badge">Movies vs TV Shows</span>
+            </div>
+            <div class="sec-desc">How the catalog breaks down between movies and series</div>
+          </div>
+          <div class="g-wide">
+            <div class="card">
+              <div class="card-title">Distribution</div>
+              <div class="card-sub">Total count and proportional share per content type</div>
+              <div class="ctoggle">
+                <button class="ct-btn on" onclick="swDistGlobal('bar',this)">Bar</button>
+                <button class="ct-btn"    onclick="swDistGlobal('doughnut',this)">Donut</button>
+              </div>
+              <div class="cw" style="height:260px">
+                <canvas id="c-dist"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">By Decade</div>
+              <div class="card-sub">Stacked bars showing catalog growth across decades</div>
+              <div class="cw" style="height:300px">
+                <canvas id="c-decade"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 3 · GENRES
+        ══════════════════════════════════ -->
+        <div class="section" id="s-genres">
+          <div class="sec-head">
+            <div class="sec-title">
+              GENRE ANALYSIS
+              <span class="sec-badge">42 Unique Genres</span>
+            </div>
+            <div class="sec-desc">Genre tags can overlap — each title may carry multiple genre labels</div>
+          </div>
+
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-title">Top 20 Genres — All Titles</div>
+            <div class="card-sub">Total appearances across the catalog (a single title can appear in multiple genres)</div>
+            <div class="cw sx" style="height:340px">
+              <canvas id="c-genres-all"></canvas>
+            </div>
+          </div>
+
+          <div class="g2">
+            <div class="card">
+              <div class="card-title">Movie Genre Breakdown</div>
+              <div class="card-sub">Top 15 genres among Movies</div>
+              <div class="cw" style="height:310px">
+                <canvas id="c-genres-mv"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">TV Show Genre Breakdown</div>
+              <div class="card-sub">Top 15 genres among TV Shows</div>
+              <div class="cw" style="height:310px">
+                <canvas id="c-genres-tv"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="card-title">Genre Trend (2015–2021)</div>
+            <div class="card-sub">Top 8 genres — annual release counts over time</div>
+            <div class="cw sx" style="height:280px">
+              <canvas id="c-genre-trend"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 4 · COUNTRIES
+        ══════════════════════════════════ -->
+        <div class="section" id="s-countries">
+          <div class="sec-head">
+            <div class="sec-title">
+              COUNTRY ANALYSIS
+              <span class="sec-badge">81 Countries</span>
+            </div>
+            <div class="sec-desc">Production origin based on primary listed country per title</div>
+          </div>
+
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-title">Top 20 Producing Countries</div>
+            <div class="card-sub">Number of Netflix titles originating from each country</div>
+            <div class="cw sx" style="height:340px">
+              <canvas id="c-countries"></canvas>
+            </div>
+          </div>
+
+          <div class="g2" style="margin-bottom:14px">
+            <div class="card">
+              <div class="card-title">Movies by Country (Top 15)</div>
+              <div class="card-sub">Leading movie-producing nations</div>
+              <div class="cw" style="height:310px">
+                <canvas id="c-country-mv"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">TV Shows by Country (Top 15)</div>
+              <div class="card-sub">Leading TV-producing nations</div>
+              <div class="cw" style="height:310px">
+                <canvas id="c-country-tv"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Country Growth Trend (2015–2021) — Top 5 Countries</div>
+            <div class="card-sub">Annual content additions for the five most prolific producing nations</div>
+            <div class="cw sx" style="height:260px">
+              <canvas id="c-country-trend"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 5 · RELEASE TRENDS
+        ══════════════════════════════════ -->
+        <div class="section" id="s-trends">
+          <div class="sec-head">
+            <div class="sec-title">
+              RELEASE TRENDS
+              <span class="sec-badge">2008–2021</span>
+            </div>
+            <div class="sec-desc">Netflix content added per year — shows explosive growth peaking in 2019</div>
+          </div>
+
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-title">Annual Content Releases</div>
+            <div class="card-sub">Total titles + Movies + TV Shows breakdown year by year</div>
+            <div class="cw sx" style="height:300px">
+              <canvas id="c-yearly"></canvas>
+            </div>
+          </div>
+
+          <div class="g2">
+            <div class="card">
+              <div class="card-title">Movie Additions per Year</div>
+              <div class="card-sub">Isolated view of movie release trend</div>
+              <div class="cw" style="height:220px">
+                <canvas id="c-yr-mv"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">TV Show Additions per Year</div>
+              <div class="card-sub">Isolated view of TV show release trend</div>
+              <div class="cw" style="height:220px">
+                <canvas id="c-yr-tv"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="insights" id="ins-trends"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 6 · MONTHLY HEATMAP
+        ══════════════════════════════════ -->
+        <div class="section" id="s-heatmap">
+          <div class="sec-head">
+            <div class="sec-title">
+              MONTHLY RELEASE HEATMAP
+              <span class="sec-badge">Seasonal Patterns</span>
+            </div>
+            <div class="sec-desc">Titles added each month from 2015 to 2021 — reveals Netflix's release calendar strategy</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Monthly Release Activity (2015–2021)</div>
+            <div class="card-sub">Darker = more titles added. Hover over cells for exact count.</div>
+            <div class="heatmap-wrap" id="heatmap-wrap" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 7 · RATINGS
+        ══════════════════════════════════ -->
+        <div class="section" id="s-ratings">
+          <div class="sec-head">
+            <div class="sec-title">
+              CONTENT RATINGS
+              <span class="sec-badge">14 Classifications</span>
+            </div>
+            <div class="sec-desc">Netflix skews heavily adult — TV-MA alone accounts for 37% of the catalog</div>
+          </div>
+
+          <div class="g-wide" style="margin-bottom:14px">
+            <div class="card">
+              <div class="card-title">Rating Distribution — All Titles</div>
+              <div class="card-sub">Ordered from most family-friendly (left) to adult content (right)</div>
+              <div class="cw" style="height:290px">
+                <canvas id="c-ratings"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">Audience Segment Breakdown</div>
+              <div class="card-sub">Grouping ratings into broad audience segments</div>
+              <div class="cw" style="height:290px">
+                <canvas id="c-segments"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="g2">
+            <div class="card">
+              <div class="card-title">Movie Ratings Distribution</div>
+              <div class="card-sub">Top 10 ratings for Movies</div>
+              <div class="cw" style="height:260px">
+                <canvas id="c-rat-mv"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">TV Show Ratings Distribution</div>
+              <div class="card-sub">Top 10 ratings for TV Shows</div>
+              <div class="cw" style="height:260px">
+                <canvas id="c-rat-tv"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="insights" id="ins-ratings"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 8 · DURATION
+        ══════════════════════════════════ -->
+        <div class="section" id="s-duration">
+          <div class="sec-head">
+            <div class="sec-title">
+              DURATION INSIGHTS
+              <span class="sec-badge">Runtime Analysis</span>
+            </div>
+            <div class="sec-desc">Average Netflix movie runs 99 min · 67% of TV shows end after one season</div>
+          </div>
+
+          <div class="g2" style="margin-bottom:14px">
+            <div class="card">
+              <div class="card-title">Movie Runtime Distribution</div>
+              <div class="card-sub">Histogram of movie lengths in 15-minute bins</div>
+              <div class="cw" style="height:270px">
+                <canvas id="c-dur-hist"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">TV Show Season Count</div>
+              <div class="card-sub">How many seasons do Netflix TV shows run?</div>
+              <div class="cw" style="height:270px">
+                <canvas id="c-seasons"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-row" id="dur-stats"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 9 · DIRECTORS & CAST
+        ══════════════════════════════════ -->
+        <div class="section" id="s-directors">
+          <div class="sec-head">
+            <div class="sec-title">
+              DIRECTORS &amp; CAST
+              <span class="sec-badge">4,050 Directors</span>
+            </div>
+            <div class="sec-desc">Most prolific creators on Netflix — 30.6% of titles have no listed director</div>
+          </div>
+          <div class="g2">
+            <div class="card">
+              <div class="card-title">Top 20 Directors by Title Count</div>
+              <div class="card-sub">Directors with the most titles on Netflix</div>
+              <div class="cw" style="height:380px">
+                <canvas id="c-directors"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">Top 20 Most-Featured Actors</div>
+              <div class="card-sub">Actors appearing in the highest number of Netflix titles</div>
+              <div class="cw" style="height:380px">
+                <canvas id="c-cast"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+             SECTION 10 · DATA TABLE
+        ══════════════════════════════════ -->
+        <div class="section" id="s-table">
+          <div class="sec-head">
+            <div class="sec-title">
+              DATA TABLE
+              <span class="sec-badge">Browse &amp; Export</span>
+            </div>
+            <div class="sec-desc">Search, sort, and filter all 7,777 titles — export any view as CSV</div>
+          </div>
+
+          <div class="table-bar">
+            <input
+              class="t-search"
+              id="t-search"
+              placeholder="🔍  Search title, director, country, genre…"
+              oninput="searchTableGlobal()"
+            >
+            <span class="t-info" id="t-info"></span>
+            <button class="btn-export" onclick="exportCSVGlobal()">⬇ Export CSV</button>
+          </div>
+
+          <div class="tbl-outer">
+            <table id="data-table">
+              <thead>
+                <tr>
+                  <th onclick="sortBy('title')"    id="th-title">Title <span>↕</span></th>
+                  <th onclick="sortBy('category')" id="th-category">Type <span>↕</span></th>
+                  <th onclick="sortBy('country')"  id="th-country">Country <span>↕</span></th>
+                  <th onclick="sortBy('year')"     id="th-year">Year <span>↕</span></th>
+                  <th onclick="sortBy('rating')"   id="th-rating">Rating <span>↕</span></th>
+                  <th onclick="sortBy('duration')" id="th-duration">Duration <span>↕</span></th>
+                  <th id="th-genres">Genres</th>
+                </tr>
+              </thead>
+              <tbody id="t-body"></tbody>
+            </table>
+          </div>
+
+          <div class="pager" id="pager"></div>
+        </div>
+
+      </div><!-- /content -->
+    </div><!-- /main -->
+  </div><!-- /shell -->
+
+  <!-- ══════════════════════════════════════════
+       JAVASCRIPT MODULES
+       Load order matters — app.js must be last.
+       data.js contains both JSON blobs embedded as
+       JS variables — no server / fetch() needed.
+  ══════════════════════════════════════════ -->
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/table.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
